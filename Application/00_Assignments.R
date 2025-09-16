@@ -72,6 +72,36 @@ diversity_objective(input, dataset$BatchAnticlust) # 45701.25
 diversity_objective(input, dataset$BatchOSAT) # 45201.85
 diversity_objective(input, dataset$BatchAnticlustML) # 45146.07 with 2PML method (250x Phase 1, 250x Phase 2)
 
+
+### test STUFF
+library(SampleAllocateR)
+
+dataset$endo <- factor(dataset$endo)
+dataset$site <- factor(dataset$site)
+dataset$phase <- factor(dataset$phase)
+dataset$stage <- factor(dataset$stage)
+dataset$patient_id <- factor(dataset$patient_id)
+dataset$sample_id <- paste(dataset$patient_id, dataset$sample_num, sep = "_") # BUG: must use "sample_id" as column name when `blocking_variable` is used
+single_layout = allocate_samples(dataset,
+                                 id_column = "sample_id",
+                                 batch_size = nrow(dataset)/K,
+                                 covariates = vars,
+                                 iterations = 1000,
+                                 method = "simulated_annealing")#
+                                 #blocking_variable = "patient_id") # does not work with blocking variable when there are too many observations that must be grouped together
+
+calculate_balance_score(single_layout[['results']]$p_value)
+
+dataset$SampleAllocateR <- single_layout$layout$batch_allocation
+
+
+diversity_objective(input, dataset$SampleAllocateR) # 45126.2 # SampleAllocateR worse than anticlustering or OSAT
+diversity_objective(input, dataset$BatchAnticlust) # 45701.25
+diversity_objective(input, dataset$BatchOSAT) # 45201.85
+
+CreateTableOne(vars, strata = "SampleAllocateR", data = dataset)
+CreateTableOne(vars, strata = "BatchAnticlust", data = dataset)
+
 ## NOW: Encode if a sample is a duplicated within a batch (this information is used to assess balance on individuals' rather than samples' level)
 
 # These `by()` operations are only used (below) to verify the output of the dplyr operation (which is much more useful for further processing)
